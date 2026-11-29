@@ -67,28 +67,6 @@ podrobný log Serial Monitor (115200 Bd, klávesy `h` nápověda, `t` test, `c` 
 WiFi musí mít zapnutý úsporný režim (modem sleep) – WiFi a Bluetooth sdílejí jedno rádio a ESP-IDF
 s vypnutým spánkem a zapnutým Bluetooth spadne. Proto je ve `wifi_setup.cpp` `WiFi.setSleep(true)`.
 
-## Překlad a nahrání jedním souborem (Windows)
-
-`build_upload.bat` ve složce projektu:
-
-```
-build_upload.bat               přeložit, nahrát (port vybereš), Serial Monitor
-build_upload.bat COM5          přeložit a nahrát na COM5
-build_upload.bat compile       jen přeložit
-build_upload.bat upload COM5   jen nahrát poslední překlad
-build_upload.bat quiet         bez podrobného výpisu příkazů kompilátoru
-build_upload.bat c3 COM5       čip rovnou (s3 / esp32 / c3), jinak se BAT zeptá
-```
-
-Čip se vybírá při spuštění: **ESP32-S3** (výchozí), **ESP32** nebo **ESP32-C3**. Firmware používá jen WiFi a Bluetooth LE, žádné piny.
-Bez PSRAM (ESP32-C3 vždy, ESP32-WROOM, S3 bez „R“ v označení) se vypne jen srážkový radar.
-Na ESP32 a C3 se počítá se 4MB flash a oddíly „Minimal SPIFFS (1.9MB APP with OTA)“.
-
-Použije nainstalované `arduino-cli` (PATH, Arduino IDE 2 nebo cesta `CLI_PATH` v BAT souboru, nic nestahuje), nainstaluje jádro esp32 **3.3.10** a nejnovější knihovny, vypíše verze,
-zdrojové soubory, celý průběh překladu (i do `build\compile.log`), velikosti `.bin` a výstup esptoolu.
-Nastavení desky (PSRAM, flash, oddíly) je nahoře v BAT souboru – výchozí je LaskaKit ESP32-S3-DEVKit (N16R8).
-Hotové soubory BAT zkopíruje vedle sebe, s názvem čipu: `ESP32_Fairy_Curtain_ESP32-S3.merged.bin` (první instalace od adresy 0x0, např. přes esp32flasher.chiptron.cz) a `ESP32_Fairy_Curtain_ESP32-S3.bin` (aktualizace přes web), obdobně `_ESP32` a `_ESP32-C3`.
-
 ## Software
 
 1. Arduino IDE 2.x + **esp32 by Espressif Systems** – verze **3.3.10**
