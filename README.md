@@ -1,11 +1,12 @@
 # ESP32 Fairy Curtain
+Link to english [README](https://github.com/petus/ESP32_Fairy_Curtain/blob/main/README_EN.md)
 
 Hodiny, letadla v okolí, počasí a srážkový radar na **vánočním LED závěsu „Hello Fairy“**
 (20 pramenů × 20 RGB LED, 2 × 2 m, např. *Smart LED curtain lights* z Action).
 ESP32-S3 se k závěsu **nepřipojuje dráty**: mluví s jeho původním ovladačem přes Bluetooth LE
 stejně jako aplikace Hello Fairy a posílá mu celé obrázky 20 × 20.
 Data (adsb.fi, ČHMÚ, Open-Meteo), nastavení WiFi a webové rozhraní jsou převzaté
-z projektu [LED_Matrix_Panel](https://github.com/petus/LED_Matrix_Panel).
+z projektu [LED_Matrix_Panel](https://github.com/petus/LED_Matrix_Panel) a [MeteoPlaneRadar](https://github.com/petus/MeteoPlaneRadar).
 
 ![Náhled obrazovek](docs/preview.png)
 
