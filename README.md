@@ -17,7 +17,7 @@ z projektu [LED_Matrix_Panel](https://github.com/petus/LED_Matrix_Panel) a [Mete
 | Hodiny | HH:MM velkými číslicemi, pod nimi datum (volitelně), barvy volitelné |
 | Letadlo | ikona letadla natočená podle kurzu (sever nahoře), barva podle výšky: červená < 1 km, oranžová, žlutá, zelená, tyrkysová > 9 km |
 | Počasí | ikona (slunce, měsíc, mraky, déšť, sníh, bouřka, mlha) a teplota barvou podle teploty |
-| Radar | výřez 20 × 20 bodů kolem polohy (asi 120 × 120 km) v barvách ČHMÚ, bílý bod = poloha, růžová hranice republiky |
+| Radar | výřez 20 × 20 bodů kolem polohy (asi 120 × 120 km) v barvách ČHMÚ, bílý bod = poloha, růžová hranice republiky (**Pozor! Objevují se problémy s nedostatkem paměti. Na řešení se pracuje** Ostatní obrazovky fungují.) |
 | Motiv | vánoční motiv z knihovny (stromeček, hvězda, kometa, vločka, sněhulák, zvonek, adventní věnec, dárek, cukrová hůlka, baňka, perníček, cesmína, Santova čepice, kapr, PF s rokem) nebo vlastní z editoru; jeden vybraný, nebo všechny po řadě |
 | Nastavení | modrá WiFi + „AP“ (nastavovací síť), žlutá (připojuji), zelená + „OK“ (připojeno) |
 
