@@ -34,7 +34,30 @@ a ostatní nastavení fungují stejně jako u LED_Matrix_Panel.
 Jeden obrázek se přes Bluetooth nahrává asi 3,5 s. Proto žádné vteřiny, animace ani posuvný text,
 radar ukazuje jen nejnovější snímek.
 
-## První spuštění
+## Editor motivů na Raspberry Pi Zero 2 W
+
+Na Raspberry Pi OS s Bluetooth (BlueZ 5.62+) spusť z kořene repozitáře:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r raspberry_pi/requirements.txt
+.venv/bin/python raspberry_pi/editor.py
+```
+
+Otevři v domácí síti `http://<adresa-Pi>:8080/`, nakresli motiv a stiskni **Ukázat na závěsu**.
+Závěs musí být zapnutý a odpojený od aplikace i ESP32. Při více závěsech použij `--address MAC`.
+Stav přenosu a případná chyba se zobrazují nahoře. Při živém kreslení Pi dokončí právě odesílaný
+obrázek a pak vezme poslední změnu. Po 60 s náhledu obnoví zvolený vlastní motiv, nebo zhasne pixely,
+pokud v tomto běhu nebyl vybrán žádný. Tlačítko **Zobrazit** u uloženého motivu časový limit nemá.
+Vlastní motivy (až 16) jsou v `~/fairy-motifs.sqlite3`; cestu lze změnit přes `--db`.
+Server je určen pro domácí síť, bez přihlášení. Pro přístup jen z Pi použij `--host 127.0.0.1`.
+
+Pi zatím nabízí editor a vlastní motivy. Při startu načítá HTML/CSS/JS přímo z `ESP32_Fairy_Curtain/web_page.h`;
+pro spuštění tedy ponech obě složky v repozitáři. Předloha ESP32 prověřená pro tento port: `693428e`.
+Při aktualizaci porovnej od této revize `web_page.h`, `web.cpp`, `motifs.cpp`, `fairy_ble.cpp` a `config.h`;
+regresní kontrola portu: `.venv/bin/python -m unittest discover -s raspberry_pi`.
+
+## První spuštění ESP32
 
 1. ESP32 vytvoří otevřenou WiFi **`ESP32-Fairy-Curtain-XXXX`**, závěs ukáže modrou WiFi a „AP“
    (závěs musí být zapnutý v zásuvce, telefon s aplikací Hello Fairy **odpojený**).
