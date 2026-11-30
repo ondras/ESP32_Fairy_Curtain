@@ -1,6 +1,10 @@
 # ESP32 Fairy Curtain
 Link to english [README](https://github.com/petus/ESP32_Fairy_Curtain/blob/main/README_EN.md)
 
+Tento repozitář rozšiřuje [původní projekt ESP32 Fairy Curtain](https://github.com/petus/ESP32_Fairy_Curtain)
+o **verzi v Pythonu pro Raspberry Pi Zero 2 W**. Ta běží pod Linuxem a ovládá závěs přes Bluetooth LE bez ESP32.
+Viz [návod ke spuštění na Raspberry Pi](#stanice-na-raspberry-pi-zero-2-w).
+
 Hodiny, letadla v okolí, počasí a srážkový radar na **vánočním LED závěsu „Hello Fairy“**
 (20 pramenů × 20 RGB LED, 2 × 2 m, např. *Smart LED curtain lights* z Action).
 ESP32-S3 se k závěsu **nepřipojuje dráty**: mluví s jeho původním ovladačem přes Bluetooth LE
