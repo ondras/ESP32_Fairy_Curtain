@@ -65,7 +65,7 @@ async def upload(client, frame):
 	await asyncio.sleep(0.200)
 
 
-async def main(address):
+async def find_curtain(address):
 	if address:
 		device = await BleakScanner.find_device_by_address(address)
 	else:
@@ -75,12 +75,32 @@ async def main(address):
 			raise RuntimeError("Multiple curtains found; use --address with one of: " +
 			                   ", ".join(dev.address for dev in curtains))
 		device = next(iter(curtains), None)
-	if device is None:
-		raise RuntimeError("Curtain not found. Turn it on and disconnect the phone app or ESP32.")
+	return device
 
-	print(f"Connecting to {device.address} …")
-	async with BleakClient(device) as client:
+async def main(address):
+	for attempt in range(1, 4):
+		device = await find_curtain(address)
+		if device is None:
+			error = "Curtain not found. Turn it on and disconnect the phone app or ESP32."
+		else:
+			address = device.address  # Rescan the same curtain after a dropped connection.
+			print(f"Connecting to {address} and discovering GATT services ({attempt}/3) …")
+			client = BleakClient(device, timeout=30)
+			try:
+				await client.connect()
+				break
+			except (BleakError, OSError) as exc:
+				error = str(exc) or type(exc).__name__
+		if attempt == 3:
+			raise RuntimeError(f"{error} (no picture sent)")
+		print(f"{error}; scanning again in {2 * attempt} s …")
+		await asyncio.sleep(2 * attempt)
+
+	try:
+		print("GATT services discovered; starting picture upload …")
 		await upload(client, bytes([MAGENTA]) * (SIZE * SIZE))
+	finally:
+		await client.disconnect()
 	print("Magenta picture sent.")
 
 
