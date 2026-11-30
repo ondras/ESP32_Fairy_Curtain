@@ -28,10 +28,15 @@ def picture_packets(frame):
 		yield packet(0xDA, payload)
 
 
-async def upload(client, frame):
+def command_characteristic(client):
 	cmd = client.services.get_characteristic(CMD_UUID)
-	if cmd is None or "write-without-response" not in cmd.properties:
+	if cmd is None or not {'write', 'write-without-response'}.intersection(cmd.properties):
 		raise RuntimeError("Hello Fairy command characteristic unavailable")
+	return cmd, 'write-without-response' not in cmd.properties
+
+
+async def upload(client, frame, brightness=100):
+	cmd, response = command_characteristic(client)
 
 	packets = list(picture_packets(frame))
 	needed = max(map(len, packets))
@@ -45,7 +50,8 @@ async def upload(client, frame):
 		                   f"need {needed}. Check BlueZ version (5.62+) and negotiated MTU.")
 
 	async def diy(action):
-		await client.write_gatt_char(cmd, packet(0xD0, bytes((0, 100, 100, action))), response=False)
+		level = brightness if action == 1 else 100
+		await client.write_gatt_char(cmd, packet(0xD0, bytes((0, level, 100, action))), response=response)
 
 	# Sequence and delays from fairy_ble.cpp (official app timing).
 	await diy(3)  # Clear
@@ -55,30 +61,34 @@ async def upload(client, frame):
 	for i, data in enumerate(packets):
 		if i:
 			await asyncio.sleep(0.300)
-		await client.write_gatt_char(cmd, data, response=False)
+		await client.write_gatt_char(cmd, data, response=response)
 	await asyncio.sleep(1.200)
 	await diy(4)  # End
 	await asyncio.sleep(0.020)
 	await diy(1)  # Show
 	await asyncio.sleep(0.200)
+	if not client.is_connected:
+		raise BleakError('Curtain disconnected during picture upload')
 
 
-async def find_curtain(address):
+async def find_curtain(address, seen=None):
+	if address and seen is None:
+		return await BleakScanner.find_device_by_address(address)
+	devices = await BleakScanner.discover(timeout=5, return_adv=True)
+	curtains = {dev.address.upper(): (dev, adv) for dev, adv in devices.values()
+	            if (adv.local_name or '').startswith('Hello Fairy') or dev.address.upper() == (address or '').upper()}
+	if seen is not None:
+		seen[:] = [dict(addr=dev.address, name=adv.local_name or '', rssi=adv.rssi) for dev,adv in curtains.values()]
 	if address:
-		device = await BleakScanner.find_device_by_address(address)
-	else:
-		devices = await BleakScanner.discover(timeout=5, return_adv=True)
-		curtains = [dev for dev, adv in devices.values() if (adv.local_name or "").startswith("Hello Fairy")]
-		if len(curtains) > 1:
-			raise RuntimeError("Multiple curtains found; use --address with one of: " +
-			                   ", ".join(dev.address for dev in curtains))
-		device = next(iter(curtains), None)
-	return device
+		return curtains[address.upper()][0] if address.upper() in curtains else None
+	if len(curtains) > 1:
+		raise RuntimeError('Multiple curtains found; select an address: ' + ', '.join(curtains))
+	return next((dev for dev, adv in curtains.values()), None)
 
 
-async def connect(address):
+async def connect(address, *, seen=None):
 	for attempt in range(1, 4):
-		device = await find_curtain(address)
+		device = await find_curtain(address, seen)
 		if device is None:
 			error = "Curtain not found. Turn it on and disconnect the phone app or ESP32."
 		else:

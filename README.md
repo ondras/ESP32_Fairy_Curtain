@@ -34,9 +34,10 @@ a ostatní nastavení fungují stejně jako u LED_Matrix_Panel.
 Jeden obrázek se přes Bluetooth nahrává asi 3,5 s. Proto žádné vteřiny, animace ani posuvný text,
 radar ukazuje jen nejnovější snímek.
 
-## Editor motivů na Raspberry Pi Zero 2 W
+## Stanice na Raspberry Pi Zero 2 W
 
-Na Raspberry Pi OS s Bluetooth (BlueZ 5.62+) spusť z kořene repozitáře:
+Na Raspberry Pi OS Bookworm nebo novějším (Python 3.11+, BlueZ 5.62+) spusť z kořene repozitáře.
+Pokud už máš prostředí z editoru, první příkaz přeskoč, ale doinstaluj nové závislosti:
 
 ```sh
 python3 -m venv .venv
@@ -44,16 +45,38 @@ python3 -m venv .venv
 .venv/bin/python raspberry_pi/editor.py
 ```
 
-Otevři v domácí síti `http://<adresa-Pi>:8080/`, nakresli motiv a stiskni **Ukázat na závěsu**.
-Závěs musí být zapnutý a odpojený od aplikace i ESP32. Při více závěsech použij `--address MAC`.
-Stav přenosu a případná chyba se zobrazují nahoře. Při živém kreslení Pi dokončí právě odesílaný
-obrázek a pak vezme poslední změnu. Po 60 s náhledu obnoví zvolený vlastní motiv, nebo zhasne pixely,
-pokud v tomto běhu nebyl vybrán žádný. Tlačítko **Zobrazit** u uloženého motivu časový limit nemá.
-Vlastní motivy (až 16) jsou v `~/fairy-motifs.sqlite3`; cestu lze změnit přes `--db`.
+Otevři v domácí síti `http://<adresa-Pi>:8080/`. Na záložce **Poloha** nastav obec (výchozí je Praha)
+a na **Stav** vyber automatiku, střídání nebo konkrétní obrazovku. Pi stahuje letadla z adsb.fi,
+počasí z Open-Meteo a radar z ČHMÚ nebo RainVieweru. Hodiny, vlastní i vánoční motivy fungují i bez internetu.
+Na záložce **Displej** nastavíš jas a noční režim včetně vypnutí od západu do východu slunce.
+
+Závěs musí být zapnutý a odpojený od aplikace i ESP32. Při více závěsech použij `--address MAC`
+nebo vyber nalezenou adresu na záložce **Závěs**. Tam je i stav Bluetooth, testovací obrazec,
+otočení, zrcadlení a volba **Ovládat závěs** pro uvolnění spojení. **Ukázat na závěsu** v editoru
+dočasně překryje běžnou obrazovku; po 60 s se vrátí aktuální obrazovka stanice.
+Nastavení, režim a vlastní motivy (až 16) jsou v `~/fairy-motifs.sqlite3`; cestu mění `--db`.
+Databáze ze starší verze editoru funguje přímo. Web na záložce **Systém** umožňuje export/import
+nastavení (včetně JSON z ESP32); pro zálohu i s motivy zkopíruj databázi při zastavené aplikaci.
 Server je určen pro domácí síť, bez přihlášení. Pro přístup jen z Pi použij `--host 127.0.0.1`.
 
-Pi zatím nabízí editor a vlastní motivy. Při startu načítá HTML/CSS/JS přímo z `ESP32_Fairy_Curtain/web_page.h`;
-pro spuštění tedy ponech obě složky v repozitáři. Předloha ESP32 prověřená pro tento port: `693428e`.
+Pro automatické spouštění je přiložena uživatelská služba `systemd`. Předpokládá repozitář
+v `~/ESP32_Fairy_Curtain` (při jiné cestě uprav `WorkingDirectory` a `ExecStart` v jednotce).
+Zastav ručně spuštěnou instanci a spusť:
+
+```sh
+mkdir -p ~/.config/systemd/user
+cp raspberry_pi/fairy-curtain.service ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now fairy-curtain
+```
+
+Pro běh už před přihlášením povol `loginctl enable-linger "$USER"`.
+Log sleduj přes `journalctl --user -u fairy-curtain -f`.
+
+Wi‑Fi, hostname, synchronizaci času a restart stroje spravuje Raspberry Pi OS. Pi nevytváří konfigurační AP
+a nepoužívá ESP32 `.bin`; aktualizace aplikace znamená aktualizovat repozitář, závislosti a znovu ji spustit.
+Pi čte HTML/CSS/JS, původní pixel art, fonty a mapu přímo z `ESP32_Fairy_Curtain/`; ponech obě složky
+v repozitáři. Předloha ESP32 prověřená pro tento port: `693428e`.
 Při aktualizaci porovnej od této revize `web_page.h`, `web.cpp`, `motifs.cpp`, `fairy_ble.cpp` a `config.h`;
 regresní kontrola portu: `.venv/bin/python -m unittest discover -s raspberry_pi`.
 

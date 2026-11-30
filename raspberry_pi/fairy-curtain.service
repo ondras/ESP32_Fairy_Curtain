@@ -1,0 +1,11 @@
+[Unit]
+Description=Hello Fairy curtain display station
+
+[Service]
+WorkingDirectory=%h/ESP32_Fairy_Curtain
+ExecStart=%h/ESP32_Fairy_Curtain/.venv/bin/python -u %h/ESP32_Fairy_Curtain/raspberry_pi/editor.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

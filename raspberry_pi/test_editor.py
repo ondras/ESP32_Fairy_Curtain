@@ -1,11 +1,14 @@
 import asyncio
 import unittest
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp.test_utils import TestClient, TestServer
 
 from curtain import picture_packets
-from editor import BLANK, Display, create_app
+from display import Display
+from editor import create_app
+from screens import BLANK
+from settings import DEFAULTS
 
 
 class ProtocolTest(unittest.TestCase):
@@ -27,16 +30,49 @@ class ProtocolTest(unittest.TestCase):
 
 
 class EditorTest(unittest.IsolatedAsyncioTestCase):
+	async def asyncSetUp(self):
+		self.ble = AsyncMock(address='AA:BB:CC:DD:EE:FF', name='Hello Fairy', is_connected=True)
+		self.ble.name = 'Hello Fairy'
+		self.ble.services = Mock()
+		self.ble.services.get_characteristic.return_value.max_write_without_response_size = 242
+		self.ble.services.get_characteristic.return_value.properties = ['write-without-response']
+		self.enterContext(patch('display.MIN_FRAME_GAP', 0))
+		self.enterContext(patch('display.connect', new=AsyncMock(return_value=self.ble)))
+		self.enterContext(patch('display.Link.start', new=AsyncMock()))
+		self.enterContext(patch('display.Link.request', new=AsyncMock(return_value=b'')))
+		self.enterContext(patch('feeds.Feed.run', new=AsyncMock()))
+
+	async def test_replay_after_failed_upload(self):
+		display = Display(dict(DEFAULTS, fairyMac=self.ble.address))
+		pixels = bytes([15]) * 400
+		display.set_frame(pixels)
+		finished = asyncio.Event()
+		attempts = []
+		async def send(client, frame, brightness):
+			attempts.append(frame)
+			if len(attempts) == 1:
+				raise OSError('link lost halfway through frame')
+			finished.set()
+		with patch('display.upload', new=send), self.assertLogs(level='WARNING'):
+			task = asyncio.create_task(display.run())
+			try:
+				await asyncio.wait_for(finished.wait(), 4)
+				self.assertEqual(attempts, [pixels, pixels])
+				self.assertEqual((display.status['uploads'], display.status['uploadFails']), (1, 1))
+			finally:
+				task.cancel()
+				with self.assertRaises(asyncio.CancelledError):
+					await task
+
 	async def test_live_edits_replace_pending_frame(self):
-		display = Display(None)
+		display = Display(dict(DEFAULTS, fairyMac=self.ble.address))
 		started = asyncio.Queue()
 		resume = asyncio.Event()
-		async def slow_upload(client, frame):
+		async def slow_upload(client, frame, brightness):
 			await started.put(frame)
 			await resume.wait()
 
-		ble = AsyncMock(address='test', is_connected=True)
-		with patch('editor.connect', new=AsyncMock(return_value=ble)), patch('editor.upload', new=slow_upload):
+		with patch('display.upload', new=slow_upload):
 			task = asyncio.create_task(display.run())
 			try:
 				display.set_frame(BLANK, preview=True)
@@ -55,26 +91,26 @@ class EditorTest(unittest.IsolatedAsyncioTestCase):
 					await task
 
 	async def test_motif_workflow(self):
-		ble = AsyncMock(address='test', is_connected=True)
 		frames = asyncio.Queue()
-		async def capture(client, frame):
+		async def capture(client, frame, brightness):
 			await frames.put(frame)
 
-		with patch('editor.connect', new=AsyncMock(return_value=ble)), patch('editor.upload', new=capture):
+		with patch('display.upload', new=capture):
 			async with TestClient(TestServer(create_app(None, ':memory:'))) as http:
+				await asyncio.wait_for(frames.get(), 1)  # initial clock screen
 				px = '00' + 'fe' * 398 + 'ff'
 				item = {'name': 'Rohy', 'px': px}
 				res = await http.post('/api/motif/save', json=item)
 				key = (await res.json())['id']
 				res = await http.get(f'/api/motif?id={key}')
 				self.assertEqual(await res.json(), dict(item, id=key, user=True))
-				for endpoint, data in [('show', {'id': key}), ('preview', {'px': px})]:
+				for endpoint, data, expected in [('show', {'id': key}, px), ('preview', {'px': '96'*400}, '96'*400)]:
 					res = await http.post('/api/motif/' + endpoint, json=data)
 					self.assertEqual(res.status, 200)
-					self.assertEqual(await asyncio.wait_for(frames.get(), 1), bytes.fromhex(px))
+					self.assertEqual(await asyncio.wait_for(frames.get(), 1), bytes.fromhex(expected))
 				res = await http.post('/api/motif/preview', json={'px': 'xyz'})
 				self.assertEqual(res.status, 400)
 				await http.post('/api/motif/delete', json={'id': key})
 				res = await http.get('/api/motifs')
 				self.assertEqual((await res.json())['user'], [])
-		ble.disconnect.assert_awaited_once()
+		self.ble.disconnect.assert_awaited_once()

@@ -35,6 +35,22 @@ and the remaining settings work the same as in LED_Matrix_Panel.
 Uploading one picture over Bluetooth takes about 3 s. That's why there are no seconds, animations or scrolling text,
 and the radar shows only the latest frame.
 
+## Raspberry Pi Zero 2 W
+
+On Raspberry Pi OS Bookworm or newer, run the Linux station from the repository root:
+
+```sh
+python3 -m venv .venv
+.venv/bin/pip install -r raspberry_pi/requirements.txt
+.venv/bin/python raspberry_pi/editor.py
+```
+
+Open `http://<Pi-address>:8080/` and set your location. The station uses the same web dashboard, editor,
+artwork and fonts as the firmware, so keep both source directories. Custom motifs and settings live in
+`~/fairy-motifs.sqlite3` (override with `--db`). Disconnect other controllers before use; `--address MAC`
+selects a specific curtain. Wi-Fi setup, system time and software updates are managed by Linux.
+For automatic startup see the [systemd instructions](README.md#stanice-na-raspberry-pi-zero-2-w).
+
 ## First start
 
 1. The ESP32 creates an open WiFi network **`ESP32-Fairy-Curtain-XXXX`**, the curtain shows a blue WiFi icon and "AP"
